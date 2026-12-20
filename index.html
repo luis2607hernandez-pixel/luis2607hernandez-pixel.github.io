@@ -23,6 +23,16 @@
 .gallery-image{grid-template-rows:minmax(0,1fr);overflow:hidden}.gallery-image img{min-height:0;min-width:0}
 .media.with-image{grid-template-rows:minmax(0,1fr)}.media.with-image img{min-height:0;min-width:0}
 @media(max-width:580px){.portrait{max-width:275px;aspect-ratio:4/5}.heroinner{gap:25px}}
+
+.analytics-pref{color:inherit;background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}
+.footnote{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:space-between}
+.analytics-notice{position:fixed;right:18px;bottom:18px;z-index:30;width:min(420px,calc(100% - 36px));background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 36px #11223730;padding:20px}
+.analytics-notice h2{font-size:1.2rem;margin:0 0 8px}
+.analytics-notice p{font-size:13px;line-height:1.5;margin:0 0 12px}
+.analytics-notice a{color:var(--blue);text-decoration:underline}
+.analytics-buttons{display:flex;gap:10px;flex-wrap:wrap}
+.analytics-buttons button{flex:1;min-height:42px;border-radius:7px;border:1px solid #cad6df;color:var(--ink);background:#edf2f5;font-family:inherit;font-size:14px;font-weight:600;line-height:1.4;padding:9px 12px;cursor:pointer}
+.analytics-buttons button:hover{background:#dce8ef}
 </style>
 </head>
 <body>
@@ -45,7 +55,14 @@
 </main>
 <main id="projectView" hidden><div class="wrap" id="projectDetail"></div></main>
 <dialog id="imageDialog" aria-label="Expanded project image"><div class="dialogbar"><strong id="imageTitle">Engineering evidence</strong><button type="button" id="closeImage" aria-label="Close image">Close ×</button></div><img id="expandedImage" alt=""></dialog>
-<footer class="footer" id="contact"><div class="wrap"><div class="footerrow"><div><h2>Let's connect.</h2><p>Interested in hardware, embedded systems and test engineering opportunities.</p></div><div class="contact-items" id="contactLinks"></div></div><div class="footnote">© <span id="year">2026</span> Luis Hernandez</div></div></footer>
+<footer class="footer" id="contact"><div class="wrap"><div class="footerrow"><div><h2>Let's connect.</h2><p>Interested in hardware, embedded systems and test engineering opportunities.</p></div><div class="contact-items" id="contactLinks"></div></div><div class="footnote"><span>© <span id="year">2026</span> Luis Hernandez</span><button type="button" class="analytics-pref" id="analyticsPreferences">Privacy &amp; analytics settings</button></div></div></footer>
+<aside class="analytics-notice" id="analyticsNotice" aria-labelledby="analyticsHeading" hidden>
+  <h2 id="analyticsHeading">Optional website analytics</h2>
+  <p>With your permission, Google Analytics uses cookies and collects usage information, such as visits, project views, link clicks and approximate location, to help improve this portfolio. Analytics is optional; all projects remain accessible without it.</p>
+  <p>See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s privacy policy</a>. Change your choice at any time in the footer.</p>
+  <div class="analytics-buttons"><button type="button" id="analyticsAllow">Allow analytics</button><button type="button" id="analyticsDecline">Decline analytics</button></div>
+</aside>
+
 <script>
 /* PHASE 2: Replace blank strings with your actual relative image paths and links.
    Example: portrait: "assets/portrait.jpg" (create an assets folder beside index.html).
@@ -94,6 +111,79 @@ $("#projectDetail").addEventListener("click",e=>{
 $("#closeImage").addEventListener("click",()=>$("#imageDialog").close());
 $("#imageDialog").addEventListener("click",e=>{if(e.target===$("#imageDialog"))$("#imageDialog").close();});
 window.addEventListener("hashchange",route);route();
+</script>
+
+<script>
+/* Optional analytics: Google Analytics 4, basic opt-in consent.
+   No Google tag loads before a visitor chooses Allow. */
+(function(){
+  "use strict";
+  const measurementId = "G-V4V9KVGLZS";
+  const preferenceKey = "portfolio-analytics-consent-v1";
+  const hosted = location.protocol === "https:" && location.hostname === "luis2607hernandez-pixel.github.io";
+  const banner = document.getElementById("analyticsNotice");
+  const getChoice = () => { try { return localStorage.getItem(preferenceKey); } catch (_) { return null; } };
+  let active = false, loaded = false, lastProject = null;
+  function trackProject(){
+    if (!active) return;
+    const project = projects.find(p => location.hash === "#project/" + p.id);
+    const id = project ? project.id : null;
+    if (id && id !== lastProject) {
+      window.gtag("event", "project_view", {send_to: measurementId, project_name: project.title, project_id: id});
+    }
+    lastProject = id;
+  }
+  function enableAnalytics(){
+    if (!hosted || active) return;
+    window["ga-disable-" + measurementId] = false;
+    if (loaded) {
+      window.gtag("consent","update",{analytics_storage:"granted",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});
+      active = true; lastProject = null; trackProject(); return;
+    }
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function(){ window.dataLayer.push(arguments); };
+    window.gtag("consent", "default", {analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});
+    window.gtag("consent", "update", {analytics_storage:"granted",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});
+    window.gtag("js", new Date());
+    window.gtag("config", measurementId, {allow_google_signals:false,allow_ad_personalization_signals:false, cookie_domain:location.hostname});
+    active = true;
+    const tag = document.createElement("script");
+    tag.async = true;
+    tag.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(measurementId);
+    document.head.appendChild(tag);
+    loaded = true;
+    trackProject();
+  }
+  function clearAnalyticsCookies(){
+    if (!hosted) return;
+    for(const cookie of document.cookie.split(";")){
+      const name = cookie.split("=")[0].trim();
+      if (name === "_ga" || name.startsWith("_ga_") || name.startsWith("_gid") || name.startsWith("_gat")) {
+        document.cookie = name + "=; Max-Age=0; path=/; Secure; SameSite=Lax";
+        document.cookie = name + "=; Max-Age=0; path=/; domain=" + location.hostname + "; Secure; SameSite=Lax";
+      }
+    }
+  }
+  function selectChoice(choice){
+    let persisted = false;
+    try { localStorage.setItem(preferenceKey, choice); persisted = localStorage.getItem(preferenceKey) === choice; } catch (_) {}
+    banner.hidden = true;
+    if (choice === "allow") { enableAnalytics(); return; }
+    if (active) {
+      active = false;
+      window["ga-disable-" + measurementId] = true;
+      window.gtag("consent","update",{analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});
+      clearAnalyticsCookies();
+      if(persisted) location.reload();
+    } else { clearAnalyticsCookies(); }
+  }
+  document.getElementById("analyticsAllow").addEventListener("click", () => selectChoice("allow"));
+  document.getElementById("analyticsDecline").addEventListener("click", () => selectChoice("decline"));
+  document.getElementById("analyticsPreferences").addEventListener("click", () => {banner.hidden=false;document.getElementById("analyticsAllow").focus();});
+  window.addEventListener("hashchange", trackProject);
+  if (getChoice() === "allow") enableAnalytics();
+  else if (getChoice() !== "decline") banner.hidden = false;
+})();
 </script>
 </body>
 </html>
